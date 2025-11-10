@@ -1,0 +1,348 @@
+Great — below are **concise, exam-ready answers** to every viva question I gave earlier. I kept each answer short and precise so you can memorise faster. If you want, I can turn this into a one-page cheat-sheet or printable PDF next.
+
+# 1. Knapsack Problem (Fractional + 0/1 Knapsack)
+
+1. **What is the Knapsack problem?**
+   Given N items with weights and values and a knapsack capacity W, choose items to maximize total value without exceeding W.
+
+2. **Difference between 0/1 and Fractional Knapsack:**
+   0/1: each item is either taken or not (no fractions). Fractional: you may take any fraction of an item.
+
+3. **Why Fractional solved by Greedy?**
+   Because taking the highest value/weight ratio first gives an optimal solution (greedy-choice property holds).
+
+4. **Why Greedy not for 0/1?**
+   Because indivisibility can make local ratio-optimal choices globally suboptimal (counterexamples exist).
+
+5. **What is Dynamic Programming (DP)?**
+   A method that solves complex problems by combining solutions of overlapping subproblems and storing results (memoization or tabulation).
+
+6. **Define optimal substructure:**
+   An optimal solution to the problem contains optimal solutions to its subproblems.
+
+7. **Define overlapping subproblems:**
+   The same subproblems are solved multiple times; DP stores their answers to avoid recomputation.
+
+8. **Time & space complexity of 0/1 Knapsack (DP):**
+   Time: O(N * W). Space: O(N * W) (can be optimized to O(W)).
+
+9. **What data structure stores DP results?**
+   A 2D table `dp[i][w]` of size (N+1) x (W+1) (or a 1D array for optimization).
+
+10. **Greedy choice property in fractional knapsack:**
+    Choose item (or fraction) with highest value/weight ratio next.
+
+**Program-specific**
+
+1. **What does `compare()` do?**
+   Returns true when item a has a higher value/weight ratio than item b; used to sort descending by ratio.
+
+2. **Why use `sort()` in fractional?**
+   To arrange items by ratio so greedy selection picks best ratio first.
+
+3. **Why DP table size (N+1)x(W+1)?**
+   Rows for 0..N items, columns for 0..W capacities — to include base case (0 items or 0 capacity).
+
+4. **What does `dp[i][w]` represent?**
+   Maximum value achievable using first `i` items with capacity `w`.
+
+5. **Interpret `dp[N][W]`:**
+   Maximum value achievable using all N items and capacity W.
+
+6. **How does table help?**
+   It records best values for subproblems so the final answer is directly available.
+
+7. **Base condition in 0/1 DP:**
+   `dp[0][w] = 0` and `dp[i][0] = 0` (zero items or zero capacity => zero value).
+
+8. **Recurrence relation:**
+   `dp[i][w] = max(dp[i-1][w], value[i-1] + dp[i-1][w - weight[i-1]])` if item fits; else `dp[i][w] = dp[i-1][w]`.
+
+9. **If item weight > capacity:**
+   You cannot include it; use value without it (`dp[i-1][w]`).
+
+10. **How fractional part calculated:**
+    Take remaining capacity fraction `remaining/W_itemWeight` and add `itemValue * fraction`.
+
+**Output / Conceptual**
+
+* **Which approach gives higher total value?**
+  Fractional is ≥ 0/1 (because it can take fractions). For integer constraints, 0/1 may be less.
+
+* **If capacity increases, result monotonic?**
+  Yes — maximum value is non-decreasing with capacity.
+
+* **If same value/weight ratio:**
+  Any order yields same final fractional value; 0/1 selection may differ due to integral constraints.
+
+---
+
+# 2. Bellman–Ford Algorithm
+
+1. **What is Bellman-Ford used for?**
+   Finds shortest paths from a single source in graphs that may have negative-weight edges; detects negative-weight cycles reachable from source.
+
+2. **Difference from Dijkstra:**
+   Dijkstra cannot handle negative weights (unless modified); Bellman-Ford can. Dijkstra is faster (O(E + V log V) with heap) for nonnegative weights.
+
+3. **Can handle negative edge weights?**
+   Yes.
+
+4. **Can detect negative weight cycles?**
+   Yes — by checking one extra relaxation after V-1 iterations.
+
+5. **Time complexity:**
+   O(V * E).
+
+6. **Space complexity:**
+   O(V) for distance array (plus O(E) if storing edges).
+
+7. **Why relax (V − 1) times?**
+   In a graph without negative cycles, the longest simple path has at most V−1 edges; V−1 relaxations propagate shortest distances.
+
+8. **Significance of the extra relaxation loop:**
+   If any distance can still be reduced, a negative-weight cycle exists.
+
+9. **Define edge relaxation:**
+   Update `dist[v]` to `dist[u] + weight(u,v)` if that is smaller than current `dist[v]`.
+
+10. **`INT_MAX` meaning:**
+    Represents infinity / unreachable (used to avoid overflow and indicate no known path).
+
+**Code-level**
+
+1. **`Edge` struct:**
+   Stores `src`, `dest`, and `weight` for each edge.
+
+2. **Why arrays not vectors?**
+   The user code uses static/dynamic C-style arrays; arrays may be required by assignment or simpler to explain.
+
+3. **Explain `if (dist[u] != INT_MAX && dist[u] + w < dist[v])`:**
+   Only relax when `u` is reachable (`dist[u]` finite) and new path is shorter.
+
+4. **Why dynamic allocate `dist`/`edges`?**
+   To create arrays at runtime and practice `new`/`delete[]` memory management (or when V and E not compile-time constants).
+
+5. **How negative cycle detected:**
+   After V−1 relaxations, run one more pass; if any `dist` improves, negative cycle exists.
+
+6. **`new` and `delete[]`:**
+   Allocate and free dynamic arrays in C++.
+
+7. **Why time complexity O(V * E)?**
+   Outer loop V−1 times and inner loop relaxes all E edges each time → O(V*E).
+
+8. **How unreachable vertices displayed?**
+   If `dist[i] == INT_MAX` print “Infinity” or “Unreachable”.
+
+9. **If source changed:**
+   Distances recomputed from that source; relative distances change accordingly.
+
+10. **Directed and undirected graphs?**
+    Works for both; undirected edges represented as two directed edges.
+
+**Viva scenarios**
+
+* **Negative cycle output:**
+  The code prints “Graph contains a negative-weight cycle!” and typically does not print finite distances.
+
+* **Change an edge weight:**
+  Could change shortest paths; if negative and creates a negative cycle, algorithm detects it.
+
+---
+
+# 3. N-Queens (Backtracking)
+
+1. **What is N-Queens?**
+   Place N queens on an N×N board so no two attack each other (no same row, column, diagonal).
+
+2. **Which technique used?**
+   Backtracking (systematic search with undoing choices).
+
+3. **What is backtracking?**
+   Try choices recursively; if a choice leads to no solution, undo (backtrack) and try next choice.
+
+4. **Base condition for recursion:**
+   When `row == N` — all queens placed successfully.
+
+5. **Why backtrack after placing a queen?**
+   To undo the move and try other configurations when deeper recursion fails.
+
+6. **How safety checked?**
+   Check column above, upper-left diagonal, upper-right diagonal for existing queens.
+
+7. **How diagonals checked in code?**
+   Iterate `i--, j--` for upper-left and `i--, j++` for upper-right until boundary.
+
+8. **Why recursion?**
+   Each recursion level corresponds to placing a queen in the next row; recursion naturally models sequence of choices.
+
+9. **Number of solutions for 4-Queens:**
+   2 solutions.
+
+10. **Time complexity of N-Queens:**
+    Exponential in N (roughly O(N!) in naive terms); exact complexity not polynomial.
+
+**Code-level**
+
+1. **Purpose of `isafe()`:**
+   Verify whether placing queen at `(row, col)` is conflict-free.
+
+2. **Why check only upper board in `isafe()`?**
+   Because algorithm places queens row by row top-down; lower rows are empty at check time.
+
+3. **What `queenalgo(board, row + 1)` does:**
+   Recurse to place queen in the next row after a successful placement.
+
+4. **Why recursive call inside loop?**
+   Loop tries each column in the row; recursion continues the partial solution.
+
+5. **Meaning of `board[row][col] = 0`:**
+   Backtracking step — remove the queen to try other columns.
+
+6. **How solutions printed:**
+   `printsol()` is called when base case reached; prints board matrix with 1s marking queens.
+
+7. **If `row == N` not added:**
+   You’d overflow or never print solutions; base case required to stop recursion.
+
+8. **Board data type:**
+   `int board[N][N]` (2D integer array).
+
+9. **Dynamic board instead of static?**
+   Yes — you can use `new` or `vector<vector<int>>` for variable N.
+
+10. **What changes from N=4 to N=8?**
+    More rows/columns; algorithm works but runtime increases greatly; number of solutions increases (92 for N=8).
+
+**Viva scenarios**
+
+* **Two queens same column:**
+  `isafe()` returns false; that placement rejected.
+
+* **If backtracking removed:**
+  Once a dead end reached, algorithm cannot undo choices → fails to find all/any solutions.
+
+---
+
+# 4. Branch & Bound (TSP)
+
+1. **What is TSP?**
+   Find the shortest possible tour visiting each city once and returning to start.
+
+2. **Why NP-Hard?**
+   No known polynomial-time algorithm for general case; solution search space grows factorially.
+
+3. **What is Branch & Bound?**
+   Explore solution space tree (branch); use bounds to prune branches that cannot yield better solutions.
+
+4. **Difference from Backtracking:**
+   Branch & Bound uses bounding functions to prune more aggressively; backtracking may explore more branches without such estimates.
+
+5. **Meaning of bound here:**
+   A lower bound on the best possible completion cost of the current partial path; if bound ≥ current best, prune.
+
+6. **What is pruning?**
+   Discarding branches that cannot lead to better solutions to reduce search.
+
+7. **Optimal substructure in TSP?**
+   A full optimal tour contains optimal sub-tours only in restricted senses; TSP doesn't have straightforward DP optimal substructure like knapsack — that's why it's hard.
+
+8. **Time complexity:**
+   Worst-case exponential; effectiveness depends on pruning.
+
+9. **How adjacency matrix used:**
+   Stores pairwise travel costs; `adj[i][j]` is cost from city i to j (0 may mean no path).
+
+10. **Base condition of recursion:**
+    When `level == N` (all cities visited) — add cost to return to start and update min if better.
+
+**Code-level**
+
+1. **`min_cost` usage:**
+   Global best (minimum tour cost) found so far; used to prune.
+
+2. **Role of `visited[]`:**
+   Track which cities have been included in the current partial path.
+
+3. **Why `final_path` is `N+1`:**
+   To record the full tour including return to starting city at end.
+
+4. **Explain `if (new_cost >= min_cost) continue;`:**
+   If partial path cost already exceeds best known full tour, skip expanding this branch.
+
+5. **Why recursive call inside loop?**
+   To explore next city choices from the current city (branching).
+
+6. **Significance of returning to city 0:**
+   Tour must be closed; cost back to start completes the tour.
+
+7. **How pruning implemented:**
+   Compare partial path cost with `min_cost` (a simple bound); skip if not promising.
+
+8. **If adjacency has 0 in non-diagonal:**
+   Code treats it as no path — those moves are skipped; may make tour impossible; needs careful handling if 0 is valid cost.
+
+9. **If you remove bound condition:**
+   Algorithm degenerates into plain backtracking (exploring all permutations) — much slower.
+
+10. **How optimal path stored/printed:**
+    When a full better tour is found, copy `curr_path` into `final_path` and record `min_cost`. Print final_path elements.
+
+**Viva scenarios**
+
+* **All distances equal:**
+  Any Hamiltonian cycle is optimal; many solutions with same cost.
+
+* **How pruning improves efficiency:**
+  Many permutations are eliminated early because their partial costs already exceed best; reduces explored nodes.
+
+* **Can guarantee shortest path?**
+  Yes — Branch & Bound with correct bounding still explores all candidates not pruned; guaranteed to find optimal if bound is safe.
+
+---
+
+# 5. General & Comparative
+
+1. **Define Greedy, DP, Backtracking, Branch & Bound (one line each):**
+   Greedy: make the best local choice hoping for global optimum.
+   DP: solve by combining optimal solutions of overlapping subproblems.
+   Backtracking: depth-first search with undoing invalid choices.
+   Branch & Bound: search with pruning using bounds to eliminate nonpromising branches.
+
+2. **Which program uses Greedy?**
+   Fractional Knapsack.
+
+3. **Which programs use DP?**
+   0/1 Knapsack (Dynamic Programming).
+
+4. **Which use Backtracking?**
+   N-Queens, and classic permutation-based TSP (without bounding).
+
+5. **Which use Branch & Bound?**
+   The TSP program provided (branch & bound version).
+
+6. **Compare Greedy vs DP:**
+   Greedy makes local optimal choices (fast, simple) but not always correct; DP considers many subsolutions and guarantees optimality when overlapping subproblems & optimal substructure exist.
+
+7. **Compare Backtracking vs Branch & Bound:**
+   Backtracking blindly searches with undoing; Branch & Bound augments this with bounds to prune nonpromising branches.
+
+8. **Polynomial vs Exponential time complexity:**
+   Polynomial (e.g., O(n^k)) scales reasonably with n; exponential (e.g., O(2^n) or O(n!)) grows infeasibly fast with n.
+
+9. **Why TSP is NP-Hard while Knapsack solvable with DP?**
+   Knapsack has optimal substructure and small pseudo-polynomial DP state (depends on W), while TSP’s solution space is factorial and lacks straightforward polynomial DP for general n.
+
+10. **How does DP avoid recomputation?**
+    By storing results of subproblems (memoization/tabulation) and reusing them instead of recomputing.
+
+---
+
+If you want next steps, pick one:
+
+* I can convert this into a **1-page revision sheet** (compact), or
+* Create **flashcards** (Q → A) for quick viva practice, or
+* Generate **mock viva questions** (I’ll ask you and you answer; I’ll give feedback and corrections).
+
+Which would you like next?

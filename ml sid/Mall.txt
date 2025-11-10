@@ -1,0 +1,125 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans, AgglomerativeClustering
+from sklearn.metrics import silhouette_score
+import scipy.cluster.hierarchy as sch
+
+# --- 1. Load Data ---
+df = pd.read_csv('Mall_Customers.csv')
+print("--- 1. Data Loaded ---")
+print(df.head())
+print("\n")
+df.info()
+print("\n")
+
+# --- a. Data Pre-processing ---
+print("--- a. Data Pre-processing ---")
+
+# Rename columns for easier access
+df.rename(columns={
+    'Annual Income (k$)': 'Annual_Income',
+    'Spending Score (1-100)': 'Spending_Score'
+}, inplace=True)
+
+# Select the features for clustering
+# We are clustering on Income and Spending Score
+X = df[['Annual_Income', 'Spending_Score']]
+
+print("Selected features (X): Annual_Income, Spending_Score\n")
+
+# Apply Data Transformation (Standard Scaling)
+# This is crucial for K-Means so that 'Annual_Income'
+# doesn't dominate 'Spending_Score' just because its numbers are bigger.
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+print("Data scaled using StandardScaler.\n")
+# Note: Label Encoding 'Gender' is not necessary here
+# because we are not using it as a clustering feature.
+
+
+# --- b. Apply Machine Learning Algorithm 1: K-Means ---
+print("--- b. Algorithm 1: K-Means ---")
+
+# First, find the optimal 'k' using the Elbow Method
+wcss = []
+for i in range(1, 11):
+    kmeans = KMeans(n_clusters=i, init='k-means++', random_state=42, n_init=10)
+    kmeans.fit(X_scaled)
+    wcss.append(kmeans.inertia_) # inertia_ is the WCSS
+
+# Plot the Elbow
+plt.figure(figsize=(10, 6))
+plt.plot(range(1, 11), wcss)
+plt.title('The Elbow Method')
+plt.xlabel('Number of clusters (k)')
+plt.ylabel('WCSS')
+plt.grid(True)
+plt.savefig('kmeans_elbow.png')
+print("Elbow method plot saved as 'kmeans_elbow.png'")
+print("Based on the elbow plot, k=5 is the optimal number of clusters.")
+
+# Now, apply K-Means with the optimal k=5
+optimal_k = 5
+kmeans = KMeans(n_clusters=optimal_k, init='k-means++', random_state=42, n_init=10)
+y_kmeans = kmeans.fit_predict(X_scaled)
+
+# Add the cluster labels back to the original DataFrame
+df['KMeans_Cluster'] = y_kmeans
+print(f"K-Means applied with k={optimal_k}.\n")
+
+
+# --- b. Apply Machine Learning Algorithm 2: Agglomerative Clustering ---
+print("--- b. Algorithm 2: Agglomerative Clustering ---")
+
+# First, plot the Dendrogram to find the optimal number of clusters
+plt.figure(figsize=(14, 7))
+plt.title("Dendrogram")
+dend = sch.dendrogram(sch.linkage(X_scaled, method='ward'))
+plt.xlabel("Customers")
+plt.ylabel("Euclidean distances")
+plt.savefig('dendrogram.png')
+print("Dendrogram plot saved as 'dendrogram.png'")
+print("Based on the dendrogram, cutting where the distance is largest (approx. 15-25)")
+print("also gives us 5 distinct clusters.\n")
+
+# Apply Agglomerative Clustering with n=5
+agg_cluster = AgglomerativeClustering(n_clusters=5, linkage='ward')
+y_agg = agg_cluster.fit_predict(X_scaled)
+
+# Add the cluster labels back to the original DataFrame
+df['Agg_Cluster'] = y_agg
+print("Agglomerative Clustering applied with n=5.\n")
+
+
+# --- c. Evaluate Model & Visualize ---
+print("--- c. Evaluate Model & Visualize ---")
+
+# 1. Quantitative Evaluation (Silhouette Score)
+kmeans_silhouette = silhouette_score(X_scaled, y_kmeans)
+agg_silhouette = silhouette_score(X_scaled, y_agg)
+
+print(f"Silhouette Score (K-Means): {kmeans_silhouette:.4f}")
+print(f"Silhouette Score (Agglomerative): {agg_silhouette:.4f}")
+print("   -> Both models show a good, comparable cluster separation.\n")
+
+# 2. Visual Evaluation (Scatter Plots)
+plt.figure(figsize=(12, 8))
+plt.scatter(df['Annual_Income'], df['Spending_Score'], c=df['KMeans_Cluster'], cmap='viridis', s=50)
+plt.title('K-Means Clusters (k=5)')
+plt.xlabel('Annual Income (k$)')
+plt.ylabel('Spending Score (1-100)')
+plt.grid(True)
+plt.savefig('kmeans_clusters.png')
+print("K-Means cluster plot saved as 'kmeans_clusters.png'")
+
+plt.figure(figsize=(12, 8))
+plt.scatter(df['Annual_Income'], df['Spending_Score'], c=df['Agg_Cluster'], cmap='plasma', s=50)
+plt.title('Agglomerative Clusters (n=5)')
+plt.xlabel('Annual Income (k$)')
+plt.ylabel('Spending Score (1-100)')
+plt.grid(True)
+plt.savefig('agg_clusters.png')
+print("Agglomerative cluster plot saved as 'agg_clusters.png'")

@@ -1,0 +1,142 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import (
+    accuracy_score, 
+    classification_report, 
+    confusion_matrix, 
+    ConfusionMatrixDisplay
+)
+from sklearn.inspection import DecisionBoundaryDisplay
+import sys
+
+# --- 1. Load the dataset ---
+df = pd.read_csv('Admission_Predict.csv')
+print("--- 1. Data Loaded Successfully ---")
+
+print("\n--- 2. Initial Data Inspection (First 5 Rows) ---")
+print(df.head())
+
+print("\n--- 3. Data Info (Types and Missing Values) ---")
+# This will also help us spot any columns with spaces in their names
+df.info()
+
+# --- A. Data Pre-processing ---
+print("\n" + "="*40)
+print("      ANALYSIS STEPS")
+print("="*40 + "\n")
+print("--- A. Data Pre-processing ---")
+
+# The column 'LOR ' has a trailing space. Let's fix all column names.
+df.columns = df.columns.str.strip()
+print("Cleaned column names (removed trailing spaces).")
+
+# The problem: We don't have a 'yes'/'no' column for admission.
+# We must create one from 'Chance of Admit'.
+# We will define a threshold: 
+# If Chance of Admit >= 0.75, we'll classify it as 'Admitted' (1)
+# If Chance of Admit < 0.75, we'll classify it as 'Not Admitted' (0)
+threshold = 0.75
+df['Admission_Decision'] = (df['Chance of Admit'] >= threshold).astype(int)
+
+print(f"Created binary target 'Admission_Decision' with a {threshold} threshold.")
+print("Value counts for new target:")
+print(df['Admission_Decision'].value_counts())
+print("\n")
+
+# Define our X (features) and Y (target)
+# As requested: X = GRE Score and Academic Score (CGPA)
+#              Y = The new binary admission decision
+features = ['GRE Score', 'CGPA']
+target = 'Admission_Decision'
+
+X = df[features]
+Y = df[target]
+
+print(f"Features (X): {features}")
+print(f"Target (Y): {target}\n")
+
+# --- B. Perform Data-Preparation (Train-Test Split) ---
+print("--- B. Train-Test Split ---")
+
+# Split the data: 75% for training, 25% for testing
+X_train, X_test, y_train, y_test = train_test_split(
+    X, Y, 
+    test_size=0.25,  # 25% of data for testing
+    random_state=42  # For reproducible results
+)
+
+print(f"Training set shape: {X_train.shape}")
+print(f"Testing set shape: {X_test.shape}\n")
+
+# --- C. Apply Machine Learning Algorithm (Decision Tree) ---
+print("--- C. Apply Decision Tree Classifier ---")
+
+# Initialize the classifier
+# random_state=42 ensures we get the same tree every time we run the code
+model = DecisionTreeClassifier(random_state=42)
+
+# Train (fit) the model on the training data
+model.fit(X_train, y_train)
+
+print("Model trained successfully.\n")
+
+# --- D. Evaluate Model ---
+print("--- D. Evaluate Model Performance ---")
+
+# Make predictions on the unseen test data
+y_pred = model.predict(X_test)
+
+# 1. Accuracy
+accuracy = accuracy_score(y_test, y_pred)
+print(f"1. Accuracy: {accuracy * 100:.2f}%")
+print("   -> Interpretation: The model correctly predicted the admission decision")
+print(f"      for {accuracy * 100:.2f}% of the students in the test set.\n")
+
+# 2. Confusion Matrix
+print("2. Confusion Matrix:")
+cm = confusion_matrix(y_test, y_pred)
+print(cm)
+
+# Display the confusion matrix visually
+disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=['Not Admitted (0)', 'Admitted (1)'])
+disp.plot(cmap=plt.cm.Blues)
+plt.title('Confusion Matrix')
+plt.savefig('admission_confusion_matrix.png')
+print("   -> Saved 'admission_confusion_matrix.png'\n")
+
+# 3. Classification Report
+print("3. Classification Report:")
+report = classification_report(y_test, y_pred, target_names=['Not Admitted (0)', 'Admitted (1)'])
+print(report)
+print("   -> Interpretation: Provides precision, recall, and f1-score for")
+print("      each class, showing how well the model identifies both")
+print("      'Admitted' and 'Not Admitted' students.\n")
+
+# --- Bonus: Visualize the Decision Boundary ---
+print("--- Bonus: Visualizing the Decision Boundary ---")
+
+plt.figure(figsize=(10, 6))
+
+# Plot the decision boundary
+DecisionBoundaryDisplay.from_estimator(
+    model,
+    X, # Plotting on all data to see the full map
+    response_method="predict",
+    cmap='coolwarm',
+    alpha=0.8
+)
+
+# Overlay the actual data points
+plt.scatter(df['GRE Score'], df['CGPA'], 
+            c=df['Admission_Decision'], 
+            edgecolor='k', 
+            alpha=0.7)
+
+plt.title('Decision Tree Boundaries for Admission')
+plt.xlabel('GRE Score')
+plt.ylabel('CGPA')
+plt.savefig('admission_decision_boundary.png')
+print("Plot saved as 'admission_decision_boundary.png'")

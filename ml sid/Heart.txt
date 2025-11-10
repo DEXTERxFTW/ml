@@ -1,0 +1,81 @@
+import pandas as pd
+from sklearn.model_selection import train_test_split
+
+# --- Load the Dataset ---
+# We are loading a standard version of the Heart.csv dataset from the UCI repository.
+# The original file has no headers, so we provide them.
+url = "http://archive.ics.uci.edu/ml/machine-learning-databases/heart-disease/processed.cleveland.data"
+
+# Define the column names based on the dataset's documentation
+# We'll use the names you requested: Age, Sex, ChestPain, RestBP, Chol
+column_names = [
+    'Age', 'Sex', 'ChestPain', 'RestBP', 'Chol', 'FBS', 'RestECG', 
+    'Thalach', 'Exang', 'Oldpeak', 'Slope', 'CA', 'Thal', 'Target'
+]
+
+# Read the CSV file, telling pandas there is no header and what names to use.
+# We also tell it that '?' is used for missing values.
+try:
+    df = pd.read_csv(url, header=None, names=column_names, na_values='?')
+    print("--- Data Loaded Successfully ---")
+    print(df.head()) # Show the first 5 rows to confirm
+except Exception as e:
+    print(f"Error loading data: {e}")
+    print("Please check your internet connection or the URL.")
+
+# Check if data loaded before proceeding
+if 'df' in locals():
+    print("\n" + "="*40)
+    print("      DATA PREPARATION STEPS")
+    print("="*40 + "\n")
+
+    # a) Find Shape of Data
+    print("--- a) Shape of Data ---")
+    print(f"The dataset has {df.shape[0]} rows and {df.shape[1]} columns.")
+    print(f"Shape: {df.shape}\n")
+
+    # b) Find Missing Values
+    print("--- b) Missing Values ---")
+    print("Count of missing values (NaN) in each column:")
+    print(df.isnull().sum())
+    print("\n")
+
+    # c) Find data type of each column
+    print("--- c) Data Type of Each Column ---")
+    print(df.dtypes)
+    print("\n")
+
+    # d) Finding out Zero's
+    print("--- d) Count of Zeros in Each Column ---")
+    # This checks each cell for the value 0 and sums them up by column
+    print((df == 0).sum())
+    print("\n")
+
+    # e) Find Mean age of patients
+    print("--- e) Mean Age of Patients ---")
+    mean_age = df['Age'].mean()
+    print(f"The mean age of patients is: {mean_age:.2f} years old.\n")
+
+    # f) Extract columns and split into training/testing
+    print("--- f) Extract, Split, and Verify ---")
+    
+    # 1. Extract only the columns you requested
+    columns_to_keep = ['Age', 'Sex', 'ChestPain', 'RestBP', 'Chol']
+    df_subset = df[columns_to_keep]
+    
+    print(f"1. Extracted subset with columns: {columns_to_keep}")
+    print(f"   Shape of new subset: {df_subset.shape}\n")
+    
+    # 2. Randomly divide this subset dataset
+    # We pass the whole DataFrame because you asked to split the "dataset"
+    # not features (X) and target (y) yet.
+    train_data, test_data = train_test_split(df_subset, 
+                                             test_size=0.25,    # 25% for testing
+                                             random_state=42)   # For reproducible results
+    
+    print("2. Split data into 75% training and 25% testing.")
+    print(f"   Shape of training data: {train_data.shape}")
+    print(f"   Shape of testing data:  {test_data.shape}\n")
+    
+    print("First 5 rows of Training Data:")
+    print(train_data.head())

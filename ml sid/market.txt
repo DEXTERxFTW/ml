@@ -1,0 +1,72 @@
+import pandas as pd
+from mlxtend.preprocessing import TransactionEncoder
+from mlxtend.frequent_patterns import apriori, association_rules
+
+# --- 1. Load Data ---
+# This dataset does not have a header
+df = pd.read_csv('Market_Basket_Optimisation.csv', header=None)
+print("--- 1. Data Loaded Successfully ---")
+print(f"Dataset shape: {df.shape}")
+
+
+# --- a. Data Preprocessing & b. Generate Transaction List ---
+print("\n--- a/b. Preprocessing Data & Generating Transaction List ---")
+
+# The Apriori algorithm needs a list of lists,
+# where each inner list is one transaction.
+transactions = []
+for i in range(0, df.shape[0]):
+    # Iterate over each row and append non-NaN items to a list
+    # We convert items to strings to ensure consistency
+    transactions.append([str(df.values[i, j]) for j in range(0, df.shape[1]) if str(df.values[i, j]) != 'nan'])
+
+# Now, we must one-hot encode this list into a DataFrame
+# This creates a table: 7501 rows x 120 columns (unique items)
+# with True/False values.
+te = TransactionEncoder()
+te_ary = te.fit(transactions).transform(transactions)
+df_encoded = pd.DataFrame(te_ary, columns=te.columns_)
+
+# Apriori doesn't work on the 'nan' column, so we remove it
+if 'nan' in df_encoded.columns:
+    df_encoded = df_encoded.drop('nan', axis=1)
+
+print("Data preprocessed and one-hot encoded.")
+print(f"Encoded DataFrame shape: {df_encoded.shape}")
+
+
+# --- c. Train Apriori Algorithm ---
+print("\n--- c. Training Apriori ---")
+
+# We set a minimum support of 0.3% (0.003)
+# This filters for itemsets appearing in at least 7501 * 0.003 = ~22 transactions
+frequent_itemsets = apriori(df_encoded, min_support=0.003, use_colnames=True)
+
+print("Apriori training complete.")
+print("Frequent itemsets found (Top 5 by support):")
+print(frequent_itemsets.sort_values(by='support', ascending=False).head())
+
+
+# --- d. Visualize the list of rules (Sorted by Lift) ---
+print("\n--- d. Generating & Visualizing Rules (Sorted by Lift) ---")
+# We generate rules using 'lift' as the primary metric.
+# We only want rules where lift > 1 (positive association).
+rules = association_rules(frequent_itemsets, metric="lift", min_threshold=1.0)
+
+# Sort by Lift to see the strongest associations
+rules_sorted_by_lift = rules.sort_values(by='lift', ascending=False)
+print("Top 10 strongest rules (by Lift):")
+# We select key columns for a cleaner print
+print(rules_sorted_by_lift[['antecedents', 'consequents', 'support', 'confidence', 'lift']].head(10))
+
+
+# --- e. Generate rules depend on the values of hyper parameters ---
+print("\n--- e. Generating Rules (by increasing minimum confidence > 0.2) ---")
+# Now we find rules with a minimum confidence of 20%
+rules_conf = association_rules(frequent_itemsets, metric="confidence", min_threshold=0.2)
+
+# Sort by confidence
+rules_conf_sorted = rules_conf.sort_values(by='confidence', ascending=False)
+print("Top 10 rules with at least 20% confidence:")
+# We select key columns for a cleaner print
+print(rules_conf_sorted[['antecedents', 'consequents', 'support', 'confidence', 'lift']].head(10))

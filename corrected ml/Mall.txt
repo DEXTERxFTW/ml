@@ -1,0 +1,159 @@
+# ==========================================================
+# LAB EXPERIMENT 4
+# CLUSTERING TECHNIQUES USING Mall_Customers.csv
+# ==========================================================
+# QUESTION:
+# Dataset (Mall_Customers.csv) gives data of Income and money spent 
+# by customers visiting a Shopping Mall. The dataset contains:
+#   CustomerID, Gender, Age, Annual Income, Spending Score.
+# As a mall owner you need to find the group(s) of profitable customers.
+# Apply at least two clustering algorithms (based on Spending Score)
+# to find customer groups.
+#
+# Tasks:
+#  a) Data Pre-processing (if required)
+#  b) Apply Machine Learning Algorithms (K-Means, Hierarchical)
+#  c) Evaluate and Visualize clusters (Elbow, Silhouette, scatter plots)
+# ==========================================================
+
+# Step 1: Import required libraries
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.cluster import KMeans, AgglomerativeClustering
+from sklearn.metrics import silhouette_score
+from sklearn.preprocessing import StandardScaler
+from scipy.cluster.hierarchy import dendrogram, linkage   # for dendrogram (hierarchical)
+import warnings
+warnings.filterwarnings("ignore")
+
+# Step 2: Load dataset
+df = pd.read_csv("Mall_Customers.csv")   # Ensure file present in same folder
+print("----- First 5 rows -----")
+print(df.head())
+
+# Step 3: Basic info & cleanup (rename columns for convenience)
+print("\n----- Dataset Info -----")
+print(df.info())
+df.columns = [col.strip().replace(' ', '_').replace('(', '').replace(')', '') for col in df.columns]
+print("\n----- Renamed Columns -----")
+print(df.columns)
+
+# Step 4: Select features for clustering
+# We'll primarily use 'Annual_Income' and 'Spending_Score' as asked.
+# If column names differ, adjust accordingly.
+if 'Annual_Income' in df.columns and 'Spending_Score' in df.columns:
+    features = df[['Annual_Income', 'Spending_Score']].copy()
+else:
+    # Try common variants
+    cols = df.columns.str.lower()
+    # find likely columns
+    ai = [c for c in df.columns if 'income' in c.lower()][0]
+    ss = [c for c in df.columns if 'spend' in c.lower() or 'score' in c.lower()][0]
+    features = df[[ai, ss]].copy()
+    features.columns = ['Annual_Income', 'Spending_Score']
+
+print("\n----- Features used for clustering -----")
+print(features.head())
+
+# Step 5: (Optional) Check for missing values
+print("\n----- Missing values in chosen features -----")
+print(features.isnull().sum())
+
+# Step 6: Scale features (important for clustering)
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(features)
+
+# Step 7: Determine optimal K using Elbow method for K-Means
+inertia = []
+K_range = range(1, 11)
+for k in K_range:
+    kmeans = KMeans(n_clusters=k, random_state=42, n_init=10)
+    kmeans.fit(X_scaled)
+    inertia.append(kmeans.inertia_)
+
+plt.figure(figsize=(7,4))
+plt.plot(K_range, inertia, '-o')
+plt.xlabel('Number of clusters (k)')
+plt.ylabel('Inertia (Within-cluster Sum of Squares)')
+plt.title('Elbow Method for Optimal k')
+plt.grid(True)
+plt.show()
+
+# Step 8: Choose k (based on elbow) and run K-Means
+# For typical mall dataset elbow often around k=5 — adjust if elbow shows different value
+k = 5
+kmeans = KMeans(n_clusters=k, random_state=42, n_init=10)
+kmeans_labels = kmeans.fit_predict(X_scaled)
+features['KMeans_Cluster'] = kmeans_labels
+
+# Step 9: Evaluate K-Means using Silhouette score
+if k > 1:
+    sil_kmeans = silhouette_score(X_scaled, kmeans_labels)
+else:
+    sil_kmeans = None
+print(f"\nK-Means with k={k} Silhouette Score: {sil_kmeans}")
+
+# Step 10: Visualize K-Means clusters (original scale)
+plt.figure(figsize=(8,5))
+for cluster in range(k):
+    cluster_data = features[features['KMeans_Cluster'] == cluster]
+    plt.scatter(cluster_data['Annual_Income'], cluster_data['Spending_Score'], label=f'Cluster {cluster}', s=40)
+# Plot cluster centers (inverse transform to original scale)
+centers = scaler.inverse_transform(kmeans.cluster_centers_)
+plt.scatter(centers[:,0], centers[:,1], s=200, c='black', marker='X', label='Centers')
+plt.xlabel('Annual Income')
+plt.ylabel('Spending Score')
+plt.title(f'K-Means Clusters (k={k})')
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# Step 11: Hierarchical Clustering (Agglomerative)
+# Plot dendrogram to help choose number of clusters (optional)
+linked = linkage(X_scaled, method='ward')
+plt.figure(figsize=(10, 4))
+dendrogram(linked, truncate_mode='level', p=5)
+plt.title('Hierarchical Clustering Dendrogram (truncated)')
+plt.xlabel('Samples (truncated)')
+plt.ylabel('Distance')
+plt.show()
+
+# Run Agglomerative Clustering with same k
+agg = AgglomerativeClustering(n_clusters=k, affinity='euclidean', linkage='ward')
+agg_labels = agg.fit_predict(X_scaled)
+features['Agglomerative_Cluster'] = agg_labels
+
+# Step 12: Evaluate Agglomerative Clustering using Silhouette score
+if k > 1:
+    sil_agg = silhouette_score(X_scaled, agg_labels)
+else:
+    sil_agg = None
+print(f"\nAgglomerative Clustering with k={k} Silhouette Score: {sil_agg}")
+
+# Step 13: Visualize Agglomerative clusters
+plt.figure(figsize=(8,5))
+for cluster in range(k):
+    cluster_data = features[features['Agglomerative_Cluster'] == cluster]
+    plt.scatter(cluster_data['Annual_Income'], cluster_data['Spending_Score'], label=f'Cluster {cluster}', s=40)
+plt.xlabel('Annual Income')
+plt.ylabel('Spending Score')
+plt.title(f'Agglomerative Clusters (k={k})')
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# Step 14: Summary table of cluster centers (inverse transform) for K-Means
+centers_original = scaler.inverse_transform(kmeans.cluster_centers_)
+centers_df = pd.DataFrame(centers_original, columns=['Annual_Income_center', 'Spending_Score_center'])
+centers_df['Cluster'] = range(k)
+print("\n----- K-Means Cluster Centers (original scale) -----")
+print(centers_df[['Cluster', 'Annual_Income_center', 'Spending_Score_center']])
+
+# Step 15: Save clustered dataset (optional)
+features.to_csv("mall_customers_clustered.csv", index=False)
+print("\nCluster assignments saved to 'mall_customers_clustered.csv'")
+
+# ==========================================================
+# END OF LAB EXPERIMENT 4
+# ==========================================================

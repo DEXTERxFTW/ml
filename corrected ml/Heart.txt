@@ -1,0 +1,72 @@
+# ==========================================================
+# LAB EXPERIMENT 1
+# DATA PREPARATION USING Heart.csv
+# ==========================================================
+
+# Aim:
+# Perform data preparation on the given Heart.csv dataset:
+#   a) Find Shape of Data
+#   b) Find Missing Values
+#   c) Find Data Type of Each Column
+#   d) Find Out Zeros
+#   e) Find Mean Age of Patients
+#   f) Extract (Age, Sex, ChestPain, RestBP, Chol)
+#      and split into Training (75%) & Testing (25%)
+# ==========================================================
+
+# Step 1: Import required libraries
+import pandas as pd                          # For data handling and analysis
+from sklearn.model_selection import train_test_split  # For splitting dataset
+
+# Step 2: Load the dataset
+df = pd.read_csv("Heart.csv")                # Load dataset (must be in same folder)
+print("----- First 5 Rows -----")
+print(df.head())                             # Display first 5 rows
+
+# Step 3: Find Shape of Data
+print("\n----- Shape of Data -----")
+print("Shape (Rows, Columns):", df.shape)    # Shows total records and features
+
+# Step 4: Find Missing Values
+print("\n----- Missing Values -----")
+print(df.isnull().sum())                     # Counts missing (NaN) values per column
+
+# Step 5: Find Data Type of Each Column
+print("\n----- Data Types -----")
+print(df.dtypes)                             # Shows data types of each column
+
+# Step 6: Find Out Zeros in Each Column
+print("\n----- Zero Values in Each Column -----")
+print((df == 0).sum())                       # Counts how many zeros in each column
+
+# Step 7: Find Mean Age of Patients
+mean_age = df['Age'].mean()                  # Calculate average age
+print("\n----- Mean Age of Patients -----")
+print(mean_age)
+
+# Step 8: Extract Required Columns
+selected = df[['Age', 'Sex', 'ChestPain', 'RestBP', 'Chol']]   # Select specific columns
+print("\n----- Extracted Columns -----")
+print(selected.head())                       # Display first 5 records of selected columns
+
+# Step 9: Split Dataset into Training (75%) and Testing (25%)
+train, test = train_test_split(selected, test_size=0.25, random_state=42)
+print("\n----- Dataset Split -----")
+print("Training Set Shape :", train.shape)
+print("Testing Set Shape  :", test.shape)
+
+# Step 10: Display Samples of Each Set
+print("\n----- Training Data Sample -----")
+print(train.head())                          # Display few rows from training data
+
+print("\n----- Testing Data Sample -----")
+print(test.head())                           # Display few rows from testing data
+
+# Step 11: (Optional) Save Split Data to Files
+train.to_csv("train_heart.csv", index=False)
+test.to_csv("test_heart.csv", index=False)
+print("\nData saved as 'train_heart.csv' and 'test_heart.csv'")
+
+# ==========================================================
+# END OF LAB EXPERIMENT 1
+# ==========================================================

@@ -1,0 +1,115 @@
+# ==========================================================
+# LAB EXPERIMENT 3
+# CLASSIFICATION TECHNIQUE USING DECISION TREE
+# ==========================================================
+# QUESTION:
+# The counselor of the firm is supposed to check whether the student 
+# will get an admission or not based on his/her GRE score and Academic Score.
+# So to help the counselor take appropriate decisions, build a machine learning
+# model classifier using a Decision Tree to predict whether a student 
+# will get admission or not.
+#
+# Tasks:
+#   A) Apply Data Pre-processing (Label Encoding, Data Transformation)
+#   B) Perform Data Preparation (Train-Test Split)
+#   C) Apply Machine Learning Algorithm (Decision Tree)
+#   D) Evaluate Model Performance
+# ==========================================================
+
+# Step 1: Import Required Libraries
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.preprocessing import LabelEncoder
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+import matplotlib.pyplot as plt
+from sklearn import tree
+
+# Step 2: Load the Dataset
+df = pd.read_csv("Admission_Predict.csv")   # Ensure file is in same directory
+print("----- First 5 Rows of Dataset -----")
+print(df.head())
+
+# Step 3: Basic Information about the Dataset
+print("\n----- Dataset Info -----")
+print(df.info())
+print("\n----- Summary Statistics -----")
+print(df.describe())
+
+# Step 4: Data Preprocessing
+print("\n----- Checking Missing Values -----")
+print(df.isnull().sum())                    # Check for missing values
+
+# Rename columns to simpler names (remove spaces)
+df.columns = [col.strip().replace(' ', '_') for col in df.columns]
+
+# Create a new binary target column 'Admit'
+# Students with Chance_of_Admit >= 0.8 are labeled as 1 (Admitted), else 0 (Not Admitted)
+df['Admit'] = df['Chance_of_Admit'].apply(lambda x: 1 if x >= 0.8 else 0)
+
+# Drop irrelevant columns if they exist (like Serial_No)
+if 'Serial_No' in df.columns:
+    df = df.drop('Serial_No', axis=1)
+
+print("\n----- Updated Columns -----")
+print(df.columns)
+
+# Step 5: Select Features and Target Variable
+# Using GRE_Score and CGPA as input features (X), and Admit as output (y)
+X = df[['GRE_Score', 'CGPA']]
+y = df['Admit']
+
+print("\n----- Feature Sample (X) -----")
+print(X.head())
+print("\n----- Target Sample (y) -----")
+print(y.head())
+
+# Step 6: Split Dataset into Training and Testing Sets (75% Train, 25% Test)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, random_state=42
+)
+print("\nTraining Data Shape :", X_train.shape)
+print("Testing Data Shape  :", X_test.shape)
+
+# Step 7: Create and Train the Decision Tree Model
+model = DecisionTreeClassifier(criterion='entropy', random_state=42)
+model.fit(X_train, y_train)
+print("\n----- Model Training Completed -----")
+
+# Step 8: Make Predictions on Test Data
+y_pred = model.predict(X_test)
+print("\n----- Predicted Values (first 10) -----")
+print(y_pred[:10])
+
+# Step 9: Evaluate Model Performance
+acc = accuracy_score(y_test, y_pred)
+cm = confusion_matrix(y_test, y_pred)
+report = classification_report(y_test, y_pred)
+
+print("\n----- Model Evaluation -----")
+print("Accuracy :", acc)
+print("\nConfusion Matrix:\n", cm)
+print("\nClassification Report:\n", report)
+
+# Step 10: Visualize the Decision Tree
+plt.figure(figsize=(12, 8))
+tree.plot_tree(
+    model,
+    feature_names=['GRE_Score', 'CGPA'],
+    class_names=['Not Admitted', 'Admitted'],
+    filled=True,
+    rounded=True
+)
+plt.title("Decision Tree - Admission Prediction")
+plt.show()
+
+# Step 11: (Optional) Save Model Predictions
+results = X_test.copy()
+results['Actual_Admit'] = y_test.values
+results['Predicted_Admit'] = y_pred
+results.to_csv("admission_predictions.csv", index=False)
+print("\nPredictions saved as 'admission_predictions.csv'")
+
+# ==========================================================
+# END OF LAB EXPERIMENT 3
+# ==========================================================

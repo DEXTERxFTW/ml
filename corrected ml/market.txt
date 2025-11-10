@@ -1,0 +1,82 @@
+# ==========================================================
+# LAB EXPERIMENT 5
+# ASSOCIATION RULE LEARNING USING MARKET_BASKET_OPTIMISATION.CSV
+# ==========================================================
+# QUESTION:
+# Dataset (Market_Basket_Optimisation.csv) comprises the list of transactions 
+# of a retail company over the period of one week. It contains 7501 transactions 
+# where each record lists the items sold in one transaction.
+#
+# TASKS:
+#   1. Data Preprocessing – Generate list of transactions from dataset
+#   2. Train Apriori Algorithm on the dataset
+#   3. Visualize list of rules
+#   4. Generate rules depending on hyperparameter values (min support, confidence)
+# ==========================================================
+
+# Step 1: Import Required Libraries
+import pandas as pd
+from mlxtend.frequent_patterns import apriori, association_rules
+
+# Step 2: Load Dataset
+dataset = pd.read_csv("Market_Basket_Optimisation.csv", header=None)
+print("----- First 5 Transactions -----")
+print(dataset.head())
+
+# Step 3: Data Preprocessing
+# Convert dataset into a list of lists (each list = items bought in a single transaction)
+transactions = []
+for i in range(0, dataset.shape[0]):
+    transactions.append([str(dataset.values[i, j]) for j in range(0, dataset.shape[1]) if str(dataset.values[i, j]) != 'nan'])
+
+print("\nTotal transactions loaded:", len(transactions))
+print("Example transaction:", transactions[0])
+
+# Step 4: Convert to one-hot encoded DataFrame
+# (Each item becomes a column with True/False if present in transaction)
+from mlxtend.preprocessing import TransactionEncoder
+
+te = TransactionEncoder()
+te_array = te.fit(transactions).transform(transactions)
+df = pd.DataFrame(te_array, columns=te.columns_)
+
+print("\n----- One-Hot Encoded Data (Sample) -----")
+print(df.head())
+
+# Step 5: Apply Apriori Algorithm
+# Adjust min_support to control frequency threshold (e.g. 0.01 = appears in at least 1% of transactions)
+frequent_itemsets = apriori(df, min_support=0.01, use_colnames=True)
+print("\n----- Frequent Itemsets (Top 10) -----")
+print(frequent_itemsets.sort_values('support', ascending=False).head(10))
+
+# Step 6: Generate Association Rules
+# Metric can be 'confidence', 'lift', or 'support'
+rules = association_rules(frequent_itemsets, metric='lift', min_threshold=1.0)
+print("\n----- Association Rules (Top 10) -----")
+print(rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']].head(10))
+
+# Step 7: Filter Strong Rules (Optional)
+# For example, filter rules with high confidence and lift
+strong_rules = rules[(rules['confidence'] >= 0.4) & (rules['lift'] >= 2)]
+print("\n----- Strong Rules (confidence >= 0.4 and lift >= 2) -----")
+print(strong_rules[['antecedents', 'consequents', 'support', 'confidence', 'lift']])
+
+# Step 8: Visualize Support vs Confidence
+import matplotlib.pyplot as plt
+
+plt.figure(figsize=(7,5))
+plt.scatter(rules['support'], rules['confidence'], alpha=0.6, c=rules['lift'], cmap='coolwarm')
+plt.title('Association Rules - Support vs Confidence')
+plt.xlabel('Support')
+plt.ylabel('Confidence')
+plt.colorbar(label='Lift')
+plt.grid(True)
+plt.show()
+
+# Step 9: (Optional) Save Rules
+rules.to_csv("association_rules.csv", index=False)
+print("\nAssociation rules saved as 'association_rules.csv'")
+
+# ==========================================================
+# END OF LAB EXPERIMENT 5
+# ==========================================================

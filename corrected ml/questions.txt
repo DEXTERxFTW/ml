@@ -1,0 +1,42 @@
+1.	Data preparation:
+Perform following operation on given Heart.csv dataset.
+a) Find Shape of Data
+b) Find Missing Values
+c) Find data type of each column
+d) Finding out Zero's
+e) Find Mean age of patients
+f) Now extract only Age, Sex, ChestPain, RestBP, Chol. Randomly divide dataset in training (75%) and testing (25%).
+-------------------------------------------------------------------------------------------------------------------------
+2.	Assignment on Regression technique 
+Dataset(temperature.csv) consists of temperatures of INDIA averaging the temperatures of all places month wise. Temperatures values are recorded in CELSIUS
+a. Apply Linear Regression using suitable library function and predict the Month-wise temperature.
+b. Assess the performance of regression models using MSE, MAE and R-Square metrics
+c. Visualize simple regression model.
+--------------------------------------------------------------------------------------------------------------------------
+3.	Assignment on Classification technique using admission predict dataset
+The counselor of the firm is supposed check whether the student will get an admission or not based on his/her GRE score and Academic Score. So to help the counselor to take appropriate decisions build a machine learning model classifier using Decision tree to predict whether a student will get admission or not.
+A. Apply Data pre-processing (Label Encoding, Data Transformation….) techniques if necessary.
+B. Perform data-preparation (Train-Test Split)
+C. Apply Machine Learning Algorithm
+D. Evaluate Model.
+----------------------------------------------------------------------------------------------------------------------------------
+4.	4. Assignment on Clustering Techniques
+Dataset(mall-customers) gives the data of Income and money spent by the customers visiting a Shopping Mall.
+The data set contains Customer ID, Gender, Age, Annual Income, Spending Score. Therefore, as a mall owner you need to find the group of people who are the profitable customers for the mall owner. Apply at least two clustering algorithms (based on Spending Score) to find the group of customers.
+a. Apply Data pre-processing (Label Encoding , Data Transformation….) techniques if necessary.
+b. Apply Machine Learning Algorithm
+c. Evaluate Model.
+--------------------------------------------------------------------------------------------------------------------------------------
+5.	Assignment on Association Rule Learning
+Dataset(market-basket-optimization) comprises the list of transactions of a retail company over the period of one week. It contains a total of 7501 transaction records where each record consists of the list of items sold in one transaction. Using this record of transactions and items in each transaction, find the
+association rules between items.
+Follow following steps :
+a.	Data Preprocessing
+b.	Generate the list of transactions from the dataset
+c.	 Train Apriori algorithm on the dataset
+d.	Visualize the list of rules
+e.	Generate rules depend on the values of hyper parameters. By increasing the minimum confidence value and find the rules accordingly
+---------------------------------------------------------------------------------------------------------------------------------
+
+ 
+
